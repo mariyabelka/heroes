@@ -4,6 +4,7 @@ import com.battle.heroes.army.Army;
 import com.battle.heroes.army.Unit;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +61,51 @@ class GeneratePresetTest {
         first.getAttackBonuses().clear();
         assertEquals(archer.getAttackBonuses(), army.getUnits().get(1).getAttackBonuses());
         assertEquals(-1, archer.getxCoordinate());
+    }
+
+    @Test
+    void spendsExactlyTheGameBudgetOnFourStandardTypes() {
+        Army army = generator.generate(List.of(template("Knight", 30, 5, 50),
+                template("Swordsman", 20, 4, 40), template("Pikeman", 15, 3, 30),
+                template("Archer", 10, 2, 20)), 1500);
+        assertEquals(1500, army.getPoints());
+        assertEquals(42, army.getUnits().size());
+        assertEquals(11, army.getUnits().stream().filter(u -> u.getUnitType().equals("Knight")).count());
+        assertEquals(9, army.getUnits().stream().filter(u -> u.getUnitType().equals("Archer")).count());
+    }
+
+    @Test
+    void findsAffordableCandidateAfterSkippingManyExpensiveOnes() {
+        List<Unit> templates = new ArrayList<>();
+        for (int i = 0; i < 500; i++) {
+            templates.add(template("expensive" + i, 10, 60, 40));
+        }
+        templates.add(17, template("cheap", 1, 1, 2));
+        templates.add(template("best", 10, 200, 99));
+        templates.add(template("last", 1, 1, 2));
+        Army army = generator.generate(templates, 103);
+        assertEquals(103, army.getPoints());
+        assertEquals(List.of("best", "cheap", "cheap"),
+                army.getUnits().stream().map(Unit::getUnitType).toList());
+    }
+
+    @Test
+    void preservesTieOrderAcrossGroupsAndStopsAtLastFreeCell() {
+        List<Unit> templates = new ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            templates.add(template("other" + i, 1, 1, 1));
+        }
+        templates.set(62, template("first", 5, 2, 1));
+        templates.set(63, template("second", 5, 2, 1));
+        templates.set(150, template("first", 5, 2, 1));
+        Army army = generator.generate(templates, 1000);
+        assertEquals(63, army.getPoints());
+        assertEquals(63, army.getUnits().size());
+        assertEquals("first 11", army.getUnits().get(10).getName());
+        assertEquals("second 1", army.getUnits().get(11).getName());
+        assertEquals("other0 1", army.getUnits().get(22).getName());
+        assertEquals(0, army.getUnits().get(62).getxCoordinate());
+        assertEquals(20, army.getUnits().get(62).getyCoordinate());
     }
 
     @Test
