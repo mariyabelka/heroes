@@ -1,0 +1,31 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+test {
+    useJUnitPlatform()
+    // Проверяем именно тот JAR, который загружает игра.
+    classpath = files(tasks.jar, sourceSets.test.output, configurations.testRuntimeClasspath)
+}
+
+jar {
+    archiveFileName = 'obf.jar'
+    destinationDirectory = layout.projectDirectory.dir('dist')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
